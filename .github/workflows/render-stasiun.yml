@@ -1,4 +1,4 @@
-# Render Stasiun Kulit Dulu (03_stasiun, 1698 frame @30fps, 1080x1920) di GitHub Actions.
+# Render Stasiun Kulit Dulu (03_stasiun, 1668 frame @30fps, 1080x1920) di GitHub Actions.
 # Test = frame 740-758 (awal shot rush, kereta berhenti).
 # Full = 12 job paralel. Output JPEG per chunk; stitch lokal; kit TANPA audio (AUDIO null).
 # TIDAK ada mining/crypto - render video biasa (Remotion + Three.js). APA ADANYA sesuai kiriman Bos, DOF SHARP bawaan kit v3.1 (cInfScale 0), tidak diubah.
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "test = frame 740-758; full = 12 rentang paralel 1698 frame; stills = rentang bebas"
+        description: "test = frame 740-758; full = 12 rentang paralel 1668 frame; stills = rentang bebas"
         required: true
         default: test
         type: choice
@@ -123,7 +123,7 @@ jobs:
           - chunk: "c11"
             range: "1420-1561"
           - chunk: "c12"
-            range: "1562-1697"
+            range: "1562-1667"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
