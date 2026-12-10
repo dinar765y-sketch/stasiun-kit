@@ -17,6 +17,11 @@ jobs:
           ls -la stasiun-kit.zip
           unzip -o stasiun-kit.zip
           rm stasiun-kit.zip
+          mkdir -p workflows-copy
+          for f in .github/workflows/render*.yml .github/workflows/render*.yaml; do
+            if [ -e "$f" ]; then cp "$f" workflows-copy/; fi
+          done
+          ls -la workflows-copy/
           test -f src/videos/06_stasiun/timeline.ts && echo "story OK" || (echo "story MISSING"; exit 1)
           test -f public/06_stasiun/vo_track.mp3 && echo "vo_track OK" || (echo "vo_track MISSING"; exit 1)
       - name: Commit the unpacked tree (never workflow files)
@@ -24,7 +29,8 @@ jobs:
           git config user.name "stasiun-kit-upload"
           git config user.email "upload@local"
           git add -A
-          git reset -q .github/workflows/render-stasiun.yml 2>/dev/null || true
-          git checkout -- .github/workflows/render-stasiun.yml 2>/dev/null || true
-          git commit -m "Stock KIT (06_stasiun)" || echo "nothing to commit"
+          git reset -q -- .github/workflows/
+          git checkout -- .github/workflows/
+          git status --short
+          git commit -m "Unpack stasiun-kit" || echo "nothing to commit"
           git push
