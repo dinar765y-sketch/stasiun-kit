@@ -1,75 +1,38 @@
-# Render Stasiun KIT ("Kereta yang Tidak Pernah Ada di Jadwal", 06_stasiun, FIKSI,
-# 56.553 s, 1697 frames, 1080x1920 @30fps, narasi Indonesia Piper)
-# di GitHub Actions — GRATIS (repo publik, standard runner 4 vCPU/16 GB).
-#
-# Pola yang sama dengan render-ojol.yml / render-letter.yml yang TERBUKTI:
-#   - Komposisi "Video" Animated Shorts Kit v2, story 06_stasiun
-#     (VIDEO=06_stasiun — alias @story di remotion.config.ts).
-#   - Script scripts/render-frames-kit.mjs (swangle + disable-dev-shm-usage,
-#     concurrency 2).
-#   - Test = frame 67-85, melintasi dissolve henti->papan di f74
-#     (overlay beku N=5; crash dispose lama muncul di boundary+5).
-#   - Full = 12 job paralel, ~142 frame tiap chunk (total 1697 frame).
-#   - Output = frame JPEG per chunk; stitch + mux narasi lokal dengan
-#     public/06_stasiun/vo_track.mp3 (56,553 dtk; Piper TIMING — suara final Bill dipasang parent).
-#
-# Cara pakai:
-#   1. Actions > "Render Stasiun KIT chunks" > Run workflow > mode: test.
-#      Frame 70 harus petugas stasiun + bendera merah + lokomotif (shot henti),
-#      frame 82 papan jadwal raksasa (shot papan) — BUKAN biru polos, BUKAN crash.
-#   2. Kalau test lolos, mode: full, chunk_set: all — 12 job paralel.
-#   3. Download 12 artifact stasiun-c01..c12, stitch 30fps + mux narasi.
-#
-# TIDAK ada mining / crypto — ini render video biasa (Remotion + Three.js).
-
+# Render Stasiun Kulit Dulu (03_stasiun, 1698 frame @30fps, 1080x1920) di GitHub Actions.
+# Test = frame 740-758 (awal shot rush, kereta berhenti).
+# Full = 12 job paralel. Output JPEG per chunk; stitch lokal; kit TANPA audio (AUDIO null).
+# TIDAK ada mining/crypto - render video biasa (Remotion + Three.js). APA ADANYA sesuai kiriman Bos, DOF SHARP bawaan kit v3.1 (cInfScale 0), tidak diubah.
 name: Render Stasiun KIT chunks
-
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "test = frame 67-85 melintasi dissolve f74 (validasi pipeline); full = 12 rentang paralel, 1697 frame; stills = rentang frame apa pun (input frames)"
+        description: "test = frame 740-758; full = 12 rentang paralel 1698 frame; stills = rentang bebas"
         required: true
         default: test
         type: choice
-        options:
-          - test
-          - full
-          - stills
+        options: [test, full, stills]
       frames:
-        description: "mode stills: rentang frame yang di-render, mis. 385-385 (1 frame)"
+        description: "mode stills: rentang frame, mis. 385-385"
         required: false
         default: "0-69"
         type: string
       scale:
-        description: "Skala ukuran output: 1 = 1080x1920; 1.3333 = 1440x2560 (2K)"
+        description: "1 = 1080x1920; 1.3333 = 1440x2560"
         required: true
         default: "1"
         type: choice
-        options:
-          - "1"
-          - "1.3333"
-      chunk_set:
-        description: "Gelombang chunk mode full: all = 12 chunk"
-        required: true
-        default: "all"
-        type: choice
-        options:
-          - "all"
-
+        options: ["1", "1.3333"]
 permissions:
   contents: read
-
 jobs:
-  # ---- Mode test: frame 67-85 melintasi dissolve henti->papan f74 ----
   test:
     if: inputs.mode == 'test'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - name: Setup Node 22
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
@@ -78,35 +41,31 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 libcairo2 ffmpeg python3
-      - name: npm ci
-        run: npm ci --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - name: Locate chrome-headless-shell
         run: |
           CHROME=$(ls node_modules/.remotion/chrome-headless-shell/*/linux64/chrome-headless-shell-linux64/chrome-headless-shell 2>/dev/null | head -1)
           if [ -z "$CHROME" ]; then npx remotion browser ensure; CHROME=$(ls node_modules/.remotion/chrome-headless-shell/*/linux64/chrome-headless-shell-linux64/chrome-headless-shell | head -1); fi
           echo "CHROME_EXECUTABLE=$CHROME" >> "$GITHUB_ENV"
           test -x "$CHROME" && echo "chrome OK: $CHROME" || (echo "chrome NOT FOUND"; exit 1)
-      - name: Render frames 67-85
+      - name: Render test frames 740-758
         env:
-          VIDEO: 06_stasiun
+          VIDEO: 03_stasiun
           REMOTION_TMP: ${{ github.workspace }}/remotion-tmp
         run: |
-          node scripts/render-frames-kit.mjs out/kit/frames-test "67-85" "${{ inputs.scale }}"
+          node scripts/render-frames-kit.mjs out/kit/frames-test "740-758" "${{ inputs.scale }}"
       - uses: actions/upload-artifact@v4
         with:
           name: stasiun-test
           path: out/kit/frames-test
           retention-days: 5
-
-  # ---- Mode stills: rentang frame apa pun (input `frames`) ----
   stills:
     if: inputs.mode == 'stills'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - name: Setup Node 22
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
@@ -115,17 +74,16 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 libcairo2 ffmpeg python3
-      - name: npm ci
-        run: npm ci --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - name: Locate chrome-headless-shell
         run: |
           CHROME=$(ls node_modules/.remotion/chrome-headless-shell/*/linux64/chrome-headless-shell-linux64/chrome-headless-shell 2>/dev/null | head -1)
           if [ -z "$CHROME" ]; then npx remotion browser ensure; CHROME=$(ls node_modules/.remotion/chrome-headless-shell/*/linux64/chrome-headless-shell-linux64/chrome-headless-shell | head -1); fi
           echo "CHROME_EXECUTABLE=$CHROME" >> "$GITHUB_ENV"
           test -x "$CHROME" && echo "chrome OK: $CHROME" || (echo "chrome NOT FOUND"; exit 1)
-      - name: Render frames ${{ inputs.frames }}
+      - name: Render stills frames
         env:
-          VIDEO: 06_stasiun
+          VIDEO: 03_stasiun
           REMOTION_TMP: ${{ github.workspace }}/remotion-tmp
         run: |
           node scripts/render-frames-kit.mjs out/kit/frames-stills "${{ inputs.frames }}" "${{ inputs.scale }}"
@@ -134,8 +92,6 @@ jobs:
           name: stasiun-stills
           path: out/kit/frames-stills
           retention-days: 5
-
-  # ---- Mode full: 12 job paralel, 1697 frame (0..1696) ----
   render:
     if: inputs.mode == 'full'
     runs-on: ubuntu-24.04
@@ -167,11 +123,10 @@ jobs:
           - chunk: "c11"
             range: "1420-1561"
           - chunk: "c12"
-            range: "1562-1696"
+            range: "1562-1697"
     steps:
       - uses: actions/checkout@v4
-      - name: Setup Node 22
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
@@ -180,17 +135,16 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 libpango-1.0-0 libcairo2 ffmpeg python3
-      - name: npm ci
-        run: npm ci --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       - name: Locate chrome-headless-shell
         run: |
           CHROME=$(ls node_modules/.remotion/chrome-headless-shell/*/linux64/chrome-headless-shell-linux64/chrome-headless-shell 2>/dev/null | head -1)
           if [ -z "$CHROME" ]; then npx remotion browser ensure; CHROME=$(ls node_modules/.remotion/chrome-headless-shell/*/linux64/chrome-headless-shell-linux64/chrome-headless-shell | head -1); fi
           echo "CHROME_EXECUTABLE=$CHROME" >> "$GITHUB_ENV"
           test -x "$CHROME" && echo "chrome OK: $CHROME" || (echo "chrome NOT FOUND"; exit 1)
-      - name: Render frames ${{ matrix.chunk }} (${{ matrix.range }})
+      - name: Render chunk frames
         env:
-          VIDEO: 06_stasiun
+          VIDEO: 03_stasiun
           REMOTION_TMP: ${{ github.workspace }}/remotion-tmp
         run: |
           node scripts/render-frames-kit.mjs out/kit/frames-${{ matrix.chunk }} "${{ matrix.range }}" "${{ inputs.scale }}"
