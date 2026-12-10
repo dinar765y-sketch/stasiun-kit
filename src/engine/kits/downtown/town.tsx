@@ -8,8 +8,9 @@ import {drawBrick, drawAsphalt, drawSidewalk} from '../../look/draw';
 import {UNITS, Unit, unitH, GF, FLH, DEPTH, NEAR_Z, FAR_Z, CURB_N, CURB_F, TOWERS, LAMPS_N, LAMPS_F, CLOCK, HYDRANTS, MAILBOX, BINS} from './townData';
 
 const INK = '#241726', FONT = '"Archivo Black", Impact, sans-serif';
-const cv = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-const tex = (c: HTMLCanvasElement, rep = false) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+import {cvQ, ANISO} from '../../look/quality';
+const cv = cvQ;
+const tex = (c: HTMLCanvasElement, rep = false) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
 const R = (s: number) => () => ((s = (s * 16807 + 11) % 2147483647) / 2147483647);
 const toon = lookToon;   // LOOK: soft ramp + harmonised colours
 

@@ -8,7 +8,7 @@ import {EffectComposer} from '@react-three/postprocessing';
 import {BlendFunction, BloomEffect, NoiseEffect, ToneMappingEffect, ToneMappingMode} from 'postprocessing';
 import * as THREE from 'three';
 import {InkPass, GradeEffect, GradeParams, LensBlur} from '../look/ink';
-import {LOOK_LIGHT, LOOK_FOG, LOOK_CHAR_TINT, LOOK_HALO, LOOK_GRADE, LOOK_BLACK, LOOK_BLOOM, LOOK_NOISE, LOOK_DOF, LOOK_BG, LOOK_PREM, LOOK_COLOUR, todAt, X, XV} from '../look/look';
+import {LOOK_LIGHT, LOOK_FOG, LOOK_CHAR_TINT, LOOK_HALO, LOOK_GRADE, LOOK_BLACK, LOOK_BLOOM, LOOK_NOISE, LOOK_DOF, LOOK_BG, LOOK_PREM, LOOK_COLOUR, SHARP, todAt, X, XV} from '../look/look';
 import {AOPass, PREM, ColourEffect} from '../look/premium';
 import {TOTAL, shotAt, type V3, warp} from '../core/clock';
 import {stage, velocities} from '../core/staging';
@@ -16,9 +16,11 @@ import {camAt, applyCam, flashAt, Cam} from '../camera/camera';
 import {Character, setCharTint} from '../chars/rig';
 import {setFaceLight, sunOffset} from '../chars/faceLight';   // engine v2: face light (no-op in the lite tier)
 import {WORDS, CAPS} from '@story/timeline';
+import * as TL from '@story/timeline';   // optional story exports: ACCENT_WORDS (keyword list) + ACCENT_COLOR
+const ACC = new Set<string>((((TL as any).ACCENT_WORDS ?? []) as string[]).map((q) => q.toLowerCase()));
+const ACC_COL: string = (TL as any).ACCENT_COLOR ?? '#ffd23c';
 import {INTERIOR} from '@story/look';
-import * as STORY_LOOK from '@story/look';   // optional per-video exports: LAMPS (glow sprites), SHAFTS (light shafts [x, z])
-import * as TK from '@story/takes';   // optional export DISSOLVES (seconds) — ported from the Letter kit 2026-12-08 for 04_tahanan_bank
+import * as SL from '@story/look';   // optional story exports: LAMPS, SHAFTS, STORE_LIGHT (RAIL kit: a canyon has no shop lamps)
 import {AUDIO, SetBefore, SetAfter, useSetData} from '@story/set';
 import {moodAt} from '../kits/grocery/store';
 export {TOTAL};
@@ -43,8 +45,9 @@ const shaftTex = (() => { if (typeof document === 'undefined') return null as an
   const v = g.createLinearGradient(0, 0, 0, 256); v.addColorStop(0, 'rgba(255,255,255,0.9)'); v.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = v; g.fillRect(0, 0, 64, 256);
   g.globalCompositeOperation = 'destination-in'; const h = g.createLinearGradient(0, 0, 64, 0); h.addColorStop(0, 'rgba(0,0,0,0)'); h.addColorStop(0.5, 'rgba(0,0,0,1)'); h.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = h; g.fillRect(0, 0, 64, 256);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
-const LAMPS: V3[] = (STORY_LOOK as any).LAMPS ?? [[0, 2.95, -10], [0, 2.95, -6], [0, 2.95, -2], [0, 2.95, 1.5]];
-const SHAFTS: [number, number][] = (STORY_LOOK as any).SHAFTS ?? [[-0.9, -3], [0.7, -7], [0.2, 0]];
+const LAMPS: V3[] = (SL as any).LAMPS ?? [[0, 2.95, -10], [0, 2.95, -6], [0, 2.95, -2], [0, 2.95, 1.5]];
+const SHAFTS: [number, number][] = (SL as any).SHAFTS ?? [[-0.9, -3], [0.7, -7], [0.2, 0]];
+const STORE_LIGHT: boolean = (SL as any).STORE_LIGHT ?? true;
 
 const Lights: React.FC<{f: number; extra: string[]; at: THREE.Vector3}> = ({f, extra, at}) => {
   const k = moodAt(f), spotT = useMemo(() => new THREE.Object3D(), []), keyT = useMemo(() => new THREE.Object3D(), []), poolT = useMemo(() => new THREE.Object3D(), []);
@@ -80,7 +83,7 @@ const Lights: React.FC<{f: number; extra: string[]; at: THREE.Vector3}> = ({f, e
     {/* practical lamp pool for the blue evening */}
     {k > 0.02 && <spotLight position={[2.6, 3.0, 2.3]} target={poolT} angle={0.62} penumbra={1} decay={1.6} distance={9} intensity={22 * k} color={'#ffb35e'} />}
     {k > 0.02 && <pointLight position={[2.6, 2.6, 4.6]} intensity={4 * k} distance={7} color={'#7f9cff'} />}
-    {k < 0.98 && <pointLight position={[0, 2.8, 1.5]} intensity={5 * (1 - k)} distance={9} color={'#ffcf8a'} />}
+    {STORE_LIGHT && k < 0.98 && <pointLight position={[0, 2.8, 1.5]} intensity={5 * (1 - k)} distance={9} color={'#ffcf8a'} />}
     {wk && !IN && <pointLight position={INTERIOR.warm} intensity={14} distance={9} decay={1.4} color={'#ffd9a0'} />}
     {IN && <spotLight position={INTERIOR.lamp} target={poolT} angle={0.95} penumbra={0.85} intensity={IN.lamp} distance={8} decay={1.5} color={'#ffcf8a'} castShadow shadow-bias={-0.0004} shadow-radius={4} />}
     {IN && <pointLight position={INTERIOR.lampPt} intensity={4} distance={5} decay={1.6} color={'#ffcf8a'} />}
@@ -143,14 +146,7 @@ const Post: React.FC<{k: number; focus: number; cInf: number; tod: ReturnType<ty
   fx.ink.set(P.ink);
   if (fx.cv && LOOK_COLOUR) fx.cv.set(LOOK_COLOUR[tod]);
   if (X('nograde')) fx.grade.amount = 0; if (X('nolens')) fx.lens.cInf = 0; if (X('nonoise')) fx.noise.blendMode.opacity.value = 0; if (X('nobloom')) fx.bloom.intensity = 0;
-  // FIX 2026-12-08 (proven on Letter kit): the Post cleanup crashed chunks
-  // crossing dissolve boundaries (fx.ink.dispose / LensBlur.pre.dispose
-  // missing at overlay unmount). Never let cleanup throw in a render.
-  useEffect(() => () => {
-    try { fx.ink.dispose?.(); } catch {}
-    try { fx.lens.dispose?.(); } catch {}
-    try { fx.ao.dispose?.(); } catch {}
-  }, [fx]);
+  useEffect(() => () => { fx.ink.dispose(); fx.lens.dispose(); fx.ao.dispose(); }, [fx]);
   return useMemo(() => (
     <EffectComposer multisampling={4}>
       <primitive object={fx.ao} dispose={null} /><primitive object={fx.bloom} dispose={null} />{!X('noink') && <primitive object={fx.ink} dispose={null} />}
@@ -166,12 +162,12 @@ const Caption: React.FC<{f: number; width: number; height: number}> = ({f, width
   if (ci < 0) return null;
   const [a, b] = CAPS[ci], end = WORDS[b][2] + 0.6, next = CAPS[ci + 1] ? WORDS[CAPS[ci + 1][0]][1] : 1e9;
   if (t > Math.min(end, next)) return null;
-  const txt = WORDS.slice(a, b + 1).map((w) => w[0]).join(' ').replace(/["\u201d\u201c]/g, '').toLowerCase();
+  const ws = WORDS.slice(a, b + 1).map((w) => w[0].replace(/["\u201d\u201c]/g, '').toLowerCase()).filter(Boolean);
   const k = width / 1080;
   return (
     <div style={{position: 'absolute', left: 0, right: 0, top: height * 0.703, transform: 'translateY(-50%)', textAlign: 'center',
       fontFamily: '"Archivo Black", Impact, sans-serif', fontSize: 74 * k, lineHeight: 1.1, color: '#fff', letterSpacing: 0.5 * k,
-      WebkitTextStroke: `${11 * k}px #000`, paintOrder: 'stroke fill', textShadow: `0 ${4 * k}px 0 rgba(0,0,0,.5)`, padding: `0 ${50 * k}px`}}>{txt}</div>
+      WebkitTextStroke: `${11 * k}px #000`, paintOrder: 'stroke fill', textShadow: `0 ${4 * k}px 0 rgba(0,0,0,.5)`, padding: `0 ${50 * k}px`}}>{ws.map((w, i) => <span key={i} style={ACC.has(w.replace(/[^\p{L}\p{N}]/gu, '')) ? {color: ACC_COL} : undefined}>{w}{i < ws.length - 1 ? ' ' : ''}</span>)}</div>
   );
 };
 
@@ -184,17 +180,9 @@ export const Video: React.FC = () => {
   const [h] = useState(() => delayRender('fonts'));
   useEffect(() => { fontsReady.then(() => { setReady(true); continueRender(h); }); }, [h]);
   if (!ready) return null;
-  // short cross-dissolves: freeze the last frame of the outgoing shot on top and fade it out (optional export DISSOLVES, seconds)
-  const cuts: number[] = (TK as any)['DISSOLVES'] ?? [], N = 5;
-  const c0 = cuts.map((t) => Math.round(t * 30)).find((c) => f >= c && f < c + N);
-  return (<AbsoluteFill>
-    <Inner f={warp(f / 30) * 30} rt={f / 30} width={width} height={height} />
-    {c0 !== undefined && c0 > 0 && <AbsoluteFill style={{opacity: 1 - (f - c0 + 1) / (N + 1)}}>
-      <Inner f={warp((c0 - 1) / 30) * 30} rt={(c0 - 1) / 30} width={width} height={height} overlay />
-    </AbsoluteFill>}
-  </AbsoluteFill>);
+  return <Inner f={warp(f / 30) * 30} rt={f / 30} width={width} height={height} />;
 };
-const Inner: React.FC<{f: number; rt: number; width: number; height: number; overlay?: boolean}> = ({f, rt, width, height, overlay}) => {
+const Inner: React.FC<{f: number; rt: number; width: number; height: number}> = ({f, rt, width, height}) => {
   const d = useSetData(), st = stage(f), cc = camAt(rt), cam = cc.p, k = moodAt(f), fl = flashAt(rt), vel = velocities(f, st);
   const tod = todAt(f), FG = LOOK_FOG[tod];   // LOOK
   setCharTint(new THREE.Color(LOOK_CHAR_TINT[tod]).lerp(new THREE.Color('#a3aedb'), k));
@@ -203,9 +191,9 @@ const Inner: React.FC<{f: number; rt: number; width: number; height: number; ove
   const voice = (getInputProps() as any).voice !== false;
   return (
     <AbsoluteFill style={{backgroundColor: '#000'}}>
-      {!overlay && voice && AUDIO.voice && <Audio src={staticFile(AUDIO.voice)} />}
-      {!overlay && AUDIO.bed && <Audio src={staticFile(AUDIO.bed)} />}
-      <div style={{position: 'absolute', inset: 0, filter: cc.blur > 0.5 ? `blur(${cc.blur}px)` : undefined, transform: cc.blur > 0.5 ? `scale(${1 + cc.blur * 0.004})` : undefined}}>
+      {voice && AUDIO.voice && <Audio src={staticFile(AUDIO.voice)} />}
+      {AUDIO.bed && <Audio src={staticFile(AUDIO.bed)} />}
+      <div style={{position: 'absolute', inset: 0, filter: cc.blur > 0.5 ? `blur(${SHARP ? Math.min(cc.blur, 2) : cc.blur}px)` : undefined, transform: cc.blur > 0.5 ? `scale(${1 + (SHARP ? Math.min(cc.blur, 2) : cc.blur) * 0.004})` : undefined}}>
       <ThreeCanvas width={width} height={height} shadows="percentage" gl={{antialias: false}} camera={{fov: 38, near: 0.05, far: 450}}>
         <color attach="background" args={[bg]} />
         {!X('nofog') && <fog attach="fog" args={[fogC, FG.near, FG.far]} />}
@@ -219,7 +207,7 @@ const Inner: React.FC<{f: number; rt: number; width: number; height: number; ove
       </ThreeCanvas>
       </div>
       {fl > 0 && <AbsoluteFill style={{backgroundColor: '#fff', opacity: fl}} />}
-      {!overlay && <Caption f={f} width={width} height={height} />}
+      <Caption f={f} width={width} height={height} />
     </AbsoluteFill>
   );
 };

@@ -27,6 +27,10 @@ export const FACE_LIGHT: Record<Tod | 'night', {lit: M3; rim: M3; cast: M3; cast
   workshop: {lit: [1.0, 0.96, 0.88], rim: [0.84, 0.74, 0.72], cast: [0.74, 0.66, 0.66], castRim: [0.6, 0.52, 0.55], shape: [-0.6, 0.35, 0.45, 0.5]},   // v14: lighter cream (v13 values read pink-grey / dirty)
   // RC night (rc2_035 / rc2_045): lilac-pink face L ~84-90 a* +17..22
   indoor: {lit: [1.02, 1.02, 0.92], rim: [0.68, 0.62, 0.6], cast: [0.78, 0.73, 0.71], castRim: [0.66, 0.6, 0.58], shape: [-0.7, 0.5, 0.5, 0.5]},   // engine v2: daylight interior = day face light
+  flat: {lit: [1.02, 1.0, 0.94], rim: [0.7, 0.66, 0.74], cast: [0.78, 0.76, 0.84], castRim: [0.64, 0.62, 0.74], shape: [-0.6, 0.5, 0.5, 0.5]},   // STATION story: pale plain, violet shade
+  amber: {lit: [1.018, 0.944, 0.864], rim: [0.74, 0.6, 0.56], cast: [0.76, 0.64, 0.6], castRim: [0.62, 0.5, 0.48], shape: [-0.45, 0.05, 0.5, 0.5]},   // STATION story: = golden
+  canyon: {lit: [1.02, 1.0, 0.92], rim: [0.66, 0.62, 0.7], cast: [0.74, 0.72, 0.8], castRim: [0.62, 0.6, 0.72], shape: [-0.7, 0.5, 0.5, 0.5]},   // RAIL kit: hard sun, blue-violet shade
+  dusk: {lit: [1.018, 0.944, 0.864], rim: [0.74, 0.6, 0.56], cast: [0.76, 0.64, 0.6], castRim: [0.62, 0.5, 0.48], shape: [-0.45, 0.05, 0.5, 0.5]},   // RAIL kit: = golden
   night: {lit: [0.93, 0.92, 0.98], rim: [0.74, 0.72, 0.84], cast: [0.7, 0.68, 0.8], castRim: [0.6, 0.58, 0.72], shape: [-0.7, 0.5, 0.5, 0.5]},   // engine v2: cool moonlight, NOT purple (old night preset turned faces violet)
 };
 /** lamp used as the face key light in practical-lit interiors (Cart.tsx Lights: IN spot) */

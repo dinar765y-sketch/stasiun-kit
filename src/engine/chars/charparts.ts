@@ -26,21 +26,15 @@ const LIMB = '#3a2a2c';                 // stick limbs (reference: dark sticks +
 const LIMB_INK = 0.0105;                // limb/hand/foot outline (was 9 mm)
 
 export type Who = 'goldman' | 'woman' | 'man' | 'grandma' | 'youngman' | 'youngwoman' | 'shopper' | 'shopper2' | 'kid' | 'magee' | 'preacher' | 'rancher' | 'cop'
-  | 'nurse' | 'teacher' | 'banker' | 'oldman' | 'paperboy' | 'mechanic' | 'baker' | 'mary' | 'rudi' | 'ratna' | 'pelanggan' | 'montir' | 'kakek' | 'koordinator'
-  | 'tahanan' | 'teman' | 'staf'
-  | 'penjaga_mercusuar' | 'kapten_kapal' | 'nelayan_mercusuar' | 'penyelundup_mercusuar'
-  | 'nelayan_kunci' | 'pencuri_kunci'
-  | 'pencuri_topeng' | 'pemilik_toko_emas'
-  | 'petugas_stasiun' | 'masinis_stasiun' | 'penumpang_stasiun'
-  | 'pembuat_jam_tua' | 'wali_kota';
+  | 'nurse' | 'teacher' | 'banker' | 'oldman' | 'paperboy' | 'mechanic' | 'baker' | 'mary' | 'engineer' | 'tycoon' | 'conductor' | 'foreman' | 'oldhand' | 'mogul' | 'surveyor' | 'baron' | 'mandor' | 'masinis' | 'pelari';
 export type View = 'front' | 'side' | 'back';
 type HairStyle = 'part' | 'bob' | 'bun' | 'slick' | 'kid' | 'wave';
-type HatKind = 'fedora' | 'cloche' | 'cap' | 'boater';
+type HatKind = 'fedora' | 'cloche' | 'cap' | 'boater' | 'bowler' | 'tophat' | 'pith' | 'stetson' | 'bandana';
 type Outfit = 'suit' | 'vest' | 'overalls' | 'dress' | 'kid';
 export type Look = {
-  skin: string; hair: string; hairStyle: HairStyle; hat?: HatKind; hatCol?: string; hatBand?: string;
+  skin: string; hair: string; hairStyle: HairStyle; hat?: HatKind; hatCol?: string; hatBand?: string; hatStripe?: string; hatBadge?: string; beard?: string;
   outfit: Outfit; main: string; second: string; accent: string; pants?: string; apron?: boolean; dots?: string; lace?: boolean;
-  glasses?: boolean; mustache?: boolean; mask?: boolean; bigArms?: boolean; scale?: number; headK?: number; wide?: number; shoe?: string;
+  glasses?: boolean; mustache?: boolean; bigArms?: boolean; scale?: number; headK?: number; wide?: number; shoe?: string;
 };
 // 1930s Oklahoma cast, palette kept to the set's oranges / teals / creams
 export const LOOKS: Record<Who, Look> = {
@@ -65,34 +59,19 @@ export const LOOKS: Record<Who, Look> = {
   mechanic: {skin: '#eac8a8', hair: '#2a1f1a', hairStyle: 'part', hat: 'cap', hatCol: '#2a5f9a', outfit: 'overalls', main: '#ece0c6', second: '#2a5f9a', accent: '#f2b234', bigArms: true, wide: 1.1, shoe: '#3a2620'},
   baker: {skin: '#fbeadb', hair: '#8a4a2a', hairStyle: 'wave', outfit: 'dress', main: '#e88aa0', second: '#f4ead6', accent: '#b2391f', dots: '#fbe3ea', apron: true, shoe: '#4a2418'},
   mary: {skin: '#f8e6d6', hair: '#5a2e1e', hairStyle: 'bun', hat: 'boater', hatCol: '#3a2a3a', hatBand: '#d8a040', outfit: 'dress', main: '#a8382e', second: '#f4ead6', accent: '#3a2a3a', shoe: '#2a1d1a'},
-  // ---- KAMPUNG pack: original cast for the fictional "ojol who is always late" short (costumes deliberately unlike any reference) ----
-  rudi: {skin: '#f0d2b6', hair: '#1e1612', hairStyle: 'slick', hat: 'cap', hatCol: '#f2c230', hatBand: '#7a3aa8', outfit: 'vest', main: '#7a3aa8', second: '#f7e9c8', accent: '#f2c230', pants: '#3a3f58', shoe: '#f2c230'},
-  ratna: {skin: '#e9c6a4', hair: '#2a1a16', hairStyle: 'bun', outfit: 'dress', main: '#e0507a', second: '#fbe3ea', accent: '#2a9a8c', dots: '#fbe3ea', apron: true, shoe: '#6a3a2a'},
-  pelanggan: {skin: '#f8e6d6', hair: '#3a2418', hairStyle: 'wave', outfit: 'dress', main: '#3a7fd0', second: '#e8f0ff', accent: '#f2c230', glasses: true, scale: 0.98, shoe: '#2a2a3a'},
-  montir: {skin: '#dcae8c', hair: '#2a1f1a', hairStyle: 'part', hat: 'cap', hatCol: '#e8a02a', outfit: 'overalls', main: '#4f7a5a', second: '#3a5a44', accent: '#e8a02a', bigArms: true, mustache: true, wide: 1.12, shoe: '#3a2620'},
-  kakek: {skin: '#f2d6bd', hair: '#e8e6e2', hairStyle: 'part', hat: 'cap', hatCol: '#16141a', outfit: 'vest', main: '#a88a5a', second: '#f7f0e2', accent: '#2f6f73', pants: '#6b5a48', glasses: true, scale: 0.93, shoe: '#2a1d1a'},
-  koordinator: {skin: '#eac8a8', hair: '#2a1f1a', hairStyle: 'part', outfit: 'suit', main: '#2a5f9a', second: '#f4ead6', accent: '#d8b040', pants: '#2c3449', mustache: true, wide: 1.06, shoe: '#16161c'},
-  // ---- TAHANAN pack: "Narapidana Terowongan Bank" (04_tahanan_bank) — prisoner in orange, cellmate in orange with a cap, prison staff in dark green ----
-  tahanan: {skin: '#f0d2b6', hair: '#1e1612', hairStyle: 'slick', hat: 'cap', hatCol: '#d95d20', outfit: 'overalls', main: '#f07a2e', second: '#d95d20', accent: '#7a2f12', shoe: '#3a2620'},
-  teman: {skin: '#eac8a8', hair: '#3a2418', hairStyle: 'part', outfit: 'vest', main: '#e8662a', second: '#f4ead6', accent: '#7a2f12', pants: '#e8662a', mustache: true, shoe: '#3a2620'},
-  staf: {skin: '#f2d6bd', hair: '#2a1f1a', hairStyle: 'part', hat: 'cap', hatCol: '#2a3a2e', outfit: 'suit', main: '#3a5a44', second: '#e8eaf0', accent: '#d8b040', pants: '#2c3e33', shoe: '#16161c'},
-  // ---- STASIUN pack: "Kereta yang Tidak Pernah Ada di Jadwal" (06_stasiun) — station officer navy+red, driver brown overalls, passenger teal ----
-  petugas_stasiun: {skin: '#f0d2b6', hair: '#1e1612', hairStyle: 'part', hat: 'cap', hatCol: '#1c2a4a', hatBand: '#c22a2a', outfit: 'suit', main: '#24365e', second: '#f4ead6', accent: '#c22a2a', pants: '#1c2a4a', mustache: true, shoe: '#16161c'},
-  masinis_stasiun: {skin: '#dcae8c', hair: '#2a1f1a', hairStyle: 'part', hat: 'cap', hatCol: '#5a3a22', hatBand: '#2a1f1a', outfit: 'overalls', main: '#ece0c6', second: '#6a4a2e', accent: '#c22a2a', bigArms: true, mustache: true, wide: 1.12, shoe: '#2a1d1a'},
-  penumpang_stasiun: {skin: '#f8e6d6', hair: '#3a2418', hairStyle: 'bun', hat: 'cloche', hatCol: '#14665e', hatBand: '#f2c230', outfit: 'dress', main: '#1a8a7a', second: '#f4ead6', accent: '#f2c230', dots: '#bfe8dc', glasses: true, scale: 0.98, shoe: '#2a2a3a'},
-  // ---- MERCUSUAR pack: "Penjaga yang Memadamkan Lampunya" (05_mercusuar) — yellow raincoat keeper, navy captain, teal fisherman, dark smuggler ----
-  penjaga_mercusuar: {skin: '#f0d2b6', hair: '#3a2418', hairStyle: 'part', hat: 'cap', hatCol: '#ffd23e', hatBand: '#b8860b', outfit: 'overalls', main: '#ffd23e', second: '#f2b81e', accent: '#7a4a12', mustache: true, wide: 1.08, shoe: '#2a1d1a'},
-  kapten_kapal: {skin: '#eac8a8', hair: '#eceae6', hairStyle: 'part', hat: 'cap', hatCol: '#1e2c4e', hatBand: '#d8b040', outfit: 'suit', main: '#24365e', second: '#f4ead6', accent: '#d8b040', pants: '#1e2c4e', mustache: true, wide: 1.1, shoe: '#16161c'},
-  nelayan_mercusuar: {skin: '#dcae8c', hair: '#eceae6', hairStyle: 'part', hat: 'cap', hatCol: '#2f6f73', outfit: 'vest', main: '#2f7a7e', second: '#f4ead6', accent: '#c8432a', pants: '#4a4038', mustache: true, scale: 0.95, shoe: '#2a1d1a'},
-  penyelundup_mercusuar: {skin: '#e2b48e', hair: '#1e1612', hairStyle: 'slick', hat: 'cap', hatCol: '#26242c', outfit: 'vest', main: '#3a3444', second: '#6e7280', accent: '#b2391f', pants: '#26242c', wide: 1.06, shoe: '#16161c'},
-  // ---- NELAYAN pack: "Nelayan dan Kunci" (08_nelayan) — fisherman in orange-red raincoat + wide straw boater, harbour thief in dark suit + cap ----
-  nelayan_kunci: {skin: '#e2b48e', hair: '#2a1f1a', hairStyle: 'part', hat: 'boater', hatCol: '#e8c878', hatBand: '#2f6f73', outfit: 'overalls', main: '#e85a24', second: '#c8431a', accent: '#2f6f73', mustache: true, wide: 1.08, shoe: '#2a1d1a'},
-  pencuri_kunci: {skin: '#dcae8c', hair: '#1e1612', hairStyle: 'slick', hat: 'cap', hatCol: '#1c1a22', outfit: 'suit', main: '#2b2a33', second: '#6e7280', accent: '#b2391f', pants: '#1c1a22', mustache: true, shoe: '#16161c'},
-  // ---- PENCURI pack: "Pencuri yang Mengembalikan" (10_pencuri_pengembali) — masked thief in deep navy + red scarf accent, gold-shop owner in burgundy suit ----
-  pencuri_topeng: {skin: '#f0d2b6', hair: '#16141a', hairStyle: 'slick', hat: 'cap', hatCol: '#16141a', outfit: 'vest', main: '#232946', second: '#16141a', accent: '#c8432a', pants: '#1a1e33', mask: true, shoe: '#16161c'},
-  pemilik_toko_emas: {skin: '#eac8a8', hair: '#3a2418', hairStyle: 'part', outfit: 'suit', main: '#7a2f3a', second: '#f7e9c8', accent: '#d8a83a', pants: '#4a2430', glasses: true, mustache: true, wide: 1.08, shoe: '#2a1d1a'},  // ---- PEMBUAT JAM pack: "Pembuat Jam dan Jam Ekstra" (09_pembuat_jam) — old clockmaker white hair+glasses+apron, mayor in plum suit+fedora ----
-  pembuat_jam_tua: {skin: '#f4dcc6', hair: '#eceae6', hairStyle: 'part', outfit: 'vest', main: '#6b4a2e', second: '#f4ead6', accent: '#c8432a', pants: '#4a3a2c', apron: true, glasses: true, mustache: true, scale: 0.94, shoe: '#2a1d1a'},
-  wali_kota: {skin: '#f0d2b6', hair: '#2a1f1a', hairStyle: 'part', hat: 'fedora', hatCol: '#3a2a4a', hatBand: '#d8a83a', outfit: 'suit', main: '#4a3468', second: '#f7e9c8', accent: '#d8a83a', pants: '#34244a', mustache: true, wide: 1.1, shoe: '#16161c'},
+  // ---- RAIL / CANYON cast (kit v3): added for the desert-railroad look ----
+  engineer: {skin: '#f7e4d2', hair: '#6a4426', hairStyle: 'part', hat: 'cap', hatCol: '#f4f1ea', hatStripe: '#2f4f8f', outfit: 'suit', main: '#2f8f86', second: '#d8402f', accent: '#d8402f', pants: '#3a2a2c', shoe: '#2a1d1a'},
+  tycoon: {skin: '#f6e2d0', hair: '#2a2024', hairStyle: 'part', hat: 'bowler', hatCol: '#2c2a32', hatBand: '#14121a', outfit: 'vest', main: '#e0a820', second: '#f4ead6', accent: '#8a5a1e', pants: '#2a2830', wide: 1.08, shoe: '#1a1618'},
+  conductor: {skin: '#f2d6bd', hair: '#2a1f1a', hairStyle: 'part', hat: 'cap', hatCol: '#1f3a6e', hatBadge: '#e8c040', outfit: 'suit', main: '#24407a', second: '#e8eaf0', accent: '#e8c040', pants: '#1f3a6e', mustache: true, shoe: '#16161c'},
+  foreman: {skin: '#f0d6bf', hair: '#8a8480', hairStyle: 'part', hat: 'bowler', hatCol: '#6a6670', hatBand: '#3a3640', outfit: 'suit', main: '#5a4636', second: '#f4ead6', accent: '#b2391f', pants: '#3a3028', glasses: true, mustache: true, shoe: '#2a1d1a'},
+  oldhand: {skin: '#f4dcc6', hair: '#e8e6e2', hairStyle: 'part', hat: 'cap', hatCol: '#6f7a46', outfit: 'vest', main: '#7a5a3a', second: '#efe4cc', accent: '#2f6f73', pants: '#4a4038', mustache: true, scale: 0.95, shoe: '#2a1d1a'},
+  mogul: {skin: '#f8e4d2', hair: '#3a2a22', hairStyle: 'part', hat: 'tophat', hatCol: '#22202a', hatBand: '#d8a040', outfit: 'suit', main: '#8a5a8a', second: '#f4ead6', accent: '#d8a040', pants: '#2c2a34', mustache: true, shoe: '#1a1618'},
+  // ---- STATION story cast (video 03): fresh designs, nobody from the demo/rail cast ----
+  surveyor: {skin: '#e0b48c', hair: '#2a1a14', hairStyle: 'bob', hat: 'pith', hatCol: '#efe6cc', hatBand: '#7a5a3a', outfit: 'vest', main: '#6a8a4a', second: '#f2e8cc', accent: '#c4552a', pants: '#6a4a32', shoe: '#3a2a20'},
+  baron: {skin: '#f6ddc6', hair: '#f4f2ee', hairStyle: 'slick', hat: 'stetson', hatCol: '#f1e2bc', hatBand: '#2fa8a0', outfit: 'suit', main: '#7a1f2e', second: '#f6ecd4', accent: '#e0b030', pants: '#3a2630', mustache: true, wide: 1.22, shoe: '#2a1a1a'},
+  mandor: {skin: '#e9c6a2', hair: '#1a1416', hairStyle: 'part', hat: 'bandana', hatCol: '#c82f2a', hatBand: '#ffffff', outfit: 'overalls', main: '#3f6aa8', second: '#e9e0cc', accent: '#c82f2a', pants: '#3f6aa8', beard: '#1a1416', bigArms: true, wide: 1.1, scale: 1.06, shoe: '#2a1d1a'},
+  masinis: {skin: '#d6ae86', hair: '#3a2a22', hairStyle: 'part', hat: 'cap', hatCol: '#27324a', outfit: 'overalls', main: '#4a5a78', second: '#e8e0cc', accent: '#d03a2a', pants: '#4a5a78', glasses: true, mustache: true, scale: 1.04, shoe: '#1a1618'},
+  pelari: {skin: '#dcb08a', hair: '#2a1a14', hairStyle: 'kid', hat: 'bandana', hatCol: '#ffffff', hatBand: '#e33a2a', outfit: 'vest', main: '#e9f2ff', second: '#ffffff', accent: '#e33a2a', pants: '#2a5ab0', scale: 0.92, shoe: '#f2f2f2'},
 };
 
 // ---------- SHAPE language per character (see review_shape/SHAPE_GUIDE.md) ----------
@@ -122,34 +101,17 @@ export const SHAPES: Record<Who, Shape> = {   // FACES: all heads are balls now 
   mechanic:   {w: 1.05, h: 0.97, jaw: 0.14, sq: 2.45, sk: -0.02, lean: 0.0, tilt: 0.12},
   baker:      {w: 1.02, h: 0.98, jaw: 0.02, sq: 2.05, sk: 0.03, lean: 0.01, tilt: 0.0},
   mary:       {w: 1.0, h: 0.99, jaw: -0.05, sq: 2.05, sk: -0.02, lean: -0.018, tilt: -0.12},
-  // ---- KAMPUNG pack ----
-  rudi:        {w: 1.0, h: 1.0, jaw: -0.02, sq: 2.1, sk: 0.03, lean: 0.012, tilt: -0.1},    // cheerful, always in a hurry
-  ratna:       {w: 1.02, h: 0.98, jaw: 0.03, sq: 2.05, sk: -0.02, lean: 0.0, tilt: 0.06},   // round, warm
-  pelanggan:   {w: 0.99, h: 1.0, jaw: -0.04, sq: 2.1, sk: 0.0, lean: 0.01, tilt: 0.1},      // impatient
-  montir:      {w: 1.05, h: 0.97, jaw: 0.1, sq: 2.35, sk: 0.02, lean: 0.0, tilt: -0.08},    // squarish, calm
-  kakek:       {w: 1.0, h: 0.98, jaw: 0.08, sq: 2.05, sk: -0.02, lean: 0.02, tilt: 0.0},    // soft, stooped
-  koordinator: {w: 1.03, h: 0.97, jaw: 0.08, sq: 2.25, sk: 0.0, lean: -0.012, tilt: 0.0},   // tired boss
-  // ---- TAHANAN pack ----
-  tahanan:    {w: 1.05, h: 0.97, jaw: 0.12, sq: 2.45, sk: 0.02, lean: 0.0, tilt: -0.1},     // squarish ball, strong
-  teman:      {w: 1.0, h: 0.98, jaw: 0.08, sq: 2.05, sk: -0.02, lean: 0.02, tilt: 0.0},     // soft, stooped
-  staf:       {w: 1.03, h: 0.98, jaw: 0.1, sq: 2.35, sk: 0.0, lean: 0.0, tilt: 0.0},        // square jaw, upright
-  // ---- STASIUN pack ----
-  petugas_stasiun:   {w: 1.03, h: 0.98, jaw: 0.1, sq: 2.35, sk: 0.0, lean: 0.0, tilt: -0.05},
-  masinis_stasiun:   {w: 1.05, h: 0.97, jaw: 0.12, sq: 2.45, sk: 0.02, lean: 0.0, tilt: 0.08},
-  penumpang_stasiun: {w: 1.0, h: 0.98, jaw: 0.08, sq: 2.05, sk: -0.02, lean: 0.01, tilt: 0.06},
-  // ---- MERCUSUAR pack ----
-  penjaga_mercusuar:    {w: 1.04, h: 0.97, jaw: 0.1, sq: 2.3, sk: 0.01, lean: 0.01, tilt: -0.06},
-  kapten_kapal:         {w: 1.05, h: 0.97, jaw: 0.12, sq: 2.4, sk: 0.02, lean: -0.01, tilt: 0.04},
-  nelayan_mercusuar:    {w: 1.0, h: 0.98, jaw: 0.08, sq: 2.05, sk: -0.02, lean: 0.02, tilt: 0.08},
-  penyelundup_mercusuar:{w: 1.02, h: 0.98, jaw: 0.1, sq: 2.25, sk: 0.03, lean: -0.015, tilt: -0.14},
-  // ---- NELAYAN pack ----
-  nelayan_kunci:{w: 1.04, h: 0.97, jaw: 0.1, sq: 2.3, sk: 0.01, lean: 0.01, tilt: -0.12},
-  pencuri_kunci:{w: 1.0, h: 0.98, jaw: 0.06, sq: 2.15, sk: -0.03, lean: -0.02, tilt: 0.1},
-  // ---- PENCURI pack ----
-  pencuri_topeng:{w: 1.0, h: 0.99, jaw: 0.02, sq: 2.1, sk: -0.02, lean: -0.015, tilt: -0.08},
-  pemilik_toko_emas:{w: 1.04, h: 0.97, jaw: 0.1, sq: 2.3, sk: 0.02, lean: 0.01, tilt: 0.04},  // ---- PEMBUAT JAM pack ----
-  pembuat_jam_tua:{w: 1.0, h: 0.98, jaw: 0.08, sq: 2.05, sk: 0.02, lean: 0.024, tilt: -0.06},
-  wali_kota:{w: 1.04, h: 0.97, jaw: 0.12, sq: 2.35, sk: 0.02, lean: -0.015, tilt: 0.05},
+  engineer:   {w: 1.0, h: 0.98, jaw: -0.02, sq: 2.2, sk: 0.02, lean: -0.018, tilt: -0.08},
+  tycoon:     {w: 1.04, h: 0.96, jaw: 0.12, sq: 2.3, sk: 0.03, lean: 0.02, tilt: 0.1},
+  conductor:  {w: 1.0, h: 1.0, jaw: 0.06, sq: 2.4, sk: 0.0, lean: 0.0, tilt: 0.0},
+  foreman:    {w: 1.02, h: 0.97, jaw: 0.08, sq: 2.25, sk: -0.03, lean: 0.016, tilt: 0.07},
+  oldhand:    {w: 0.98, h: 0.97, jaw: -0.04, sq: 2.1, sk: 0.04, lean: -0.03, tilt: 0.12},
+  mogul:      {w: 1.0, h: 1.0, jaw: 0.05, sq: 2.2, sk: 0.0, lean: 0.0, tilt: -0.05},
+  surveyor:   {w: 0.98, h: 1.0, jaw: -0.03, sq: 2.2, sk: 0.02, lean: 0.01, tilt: 0.04},
+  baron:      {w: 1.08, h: 0.98, jaw: 0.14, sq: 2.3, sk: 0.02, lean: 0.02, tilt: -0.06},
+  mandor:     {w: 1.06, h: 1.0, jaw: 0.1, sq: 2.4, sk: -0.02, lean: 0.0, tilt: 0.08},
+  masinis:    {w: 1.02, h: 0.98, jaw: 0.04, sq: 2.2, sk: 0.03, lean: -0.01, tilt: -0.03},
+  pelari:     {w: 0.98, h: 1.0, jaw: -0.02, sq: 2.1, sk: 0.0, lean: 0.03, tilt: 0.1},
 };
 type Pt = [number, number];
 /** filled brush stroke along a quadratic curve p0-c-p1 with width w0 -> wm (middle) -> w1 (pointed or blunt ends) */
@@ -662,16 +624,64 @@ export function hatTex(who: Who, view: View): PartTex | null {
       const fx = sd ? -rx * 0.45 : rx * 0.62; // flower
       for (let i = 0; i < 5; i++) { const a = i * 1.2566; g.beginPath(); g.arc(fx + Math.cos(a) * 0.022, by - 0.04 + Math.sin(a) * 0.022, 0.019, 0, 7); fillInk(g, '#f2e3c0', 0.005); }
       g.beginPath(); g.arc(fx, by - 0.04, 0.014, 0, 7); fillInk(g, '#f2b234', 0.005);
+    } else if (L.hat === 'pith') {
+      // STATION story: pith (safari) helmet - tall dome, broad even brim, vent ribs, band, knob
+      lens(sd * 0.02, rx * 1.52, 0.034, 0.03, false);
+      const C = () => { g.moveTo(-rx * 0.8, by); g.bezierCurveTo(-rx * 0.86, by - 0.3, rx * 0.86, by - 0.3, rx * 0.8, by); g.closePath(); };
+      inkUnder(g, C, 0.6); g.beginPath(); C(); g.fillStyle = col; g.fill(); celBand(g, C, 0.04, 0.0, '#c8bccf');
+      g.save(); g.beginPath(); C(); g.clip(); g.fillStyle = band; g.fillRect(-rx, by - 0.06, rx * 2, 0.045);
+      g.lineWidth = 0.004; g.strokeStyle = 'rgba(36,23,38,.28)'; for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(i * rx * 0.2, by - 0.28); g.lineTo(i * rx * 0.27, by - 0.065); g.stroke(); } g.restore();
+      g.beginPath(); C(); inkS(g); g.beginPath(); g.arc(0, by - 0.235, 0.013, 0, 7); fillInk(g, band, 0.005);
+      lens(sd * 0.02, rx * 1.52, 0.034, 0.03, true);
+    } else if (L.hat === 'stetson') {
+      // STATION story: wide brim curled up at the tips, creased crown, hat band
+      lens(sd * 0.02, rx * 1.72, 0.03, 0.075, false);
+      const C = () => { g.moveTo(-rx * 0.74, by); g.lineTo(-rx * 0.64, by - 0.17); g.quadraticCurveTo(-rx * 0.42, by - 0.235, -rx * 0.14, by - 0.2); g.quadraticCurveTo(0, by - 0.155, rx * 0.14, by - 0.2);
+        g.quadraticCurveTo(rx * 0.42, by - 0.235, rx * 0.64, by - 0.17); g.lineTo(rx * 0.74, by); g.closePath(); };
+      inkUnder(g, C, 0.6); g.beginPath(); C(); g.fillStyle = col; g.fill(); celBand(g, C, 0.04, 0.0, '#c8bccf');
+      g.save(); g.beginPath(); C(); g.clip(); g.fillStyle = band; g.fillRect(-rx, by - 0.062, rx * 2, 0.04); g.restore();
+      g.beginPath(); C(); inkS(g); g.beginPath(); g.moveTo(0, by - 0.155); g.lineTo(0, by - 0.07); g.lineWidth = 0.005; g.strokeStyle = 'rgba(36,23,38,.4)'; g.stroke();
+      lens(sd * 0.02, rx * 1.72, 0.03, 0.075, true);
+    } else if (L.hat === 'bandana') {
+      // STATION story: knotted head-wrap with dots (hatBand = dot colour)
+      const C = () => { g.moveTo(-rx * 1.0, by + 0.05); g.bezierCurveTo(-rx * 1.08, by - 0.22, rx * 1.08, by - 0.22, rx * 1.0, by + 0.05); g.quadraticCurveTo(0, by - 0.045, -rx * 1.0, by + 0.05); g.closePath(); };
+      inkUnder(g, C, 0.6); g.beginPath(); C(); g.fillStyle = col; g.fill(); celBand(g, C, 0.04, 0.0, '#c8bccf');
+      g.save(); g.beginPath(); C(); g.clip(); g.fillStyle = band;
+      for (let r = 0; r < 3; r++) for (let c = -4; c <= 4; c++) { g.beginPath(); g.arc(c * rx * 0.22 + (r % 2) * rx * 0.11, by - 0.19 + r * 0.06, 0.011, 0, 7); g.fill(); } g.restore();
+      g.beginPath(); C(); inkS(g);
+      const kx = sd ? -1 : 1; g.beginPath(); g.moveTo(kx * rx * 0.95, by + 0.02); g.lineTo(kx * rx * 1.26, by - 0.035); g.lineTo(kx * rx * 1.2, by + 0.075); g.closePath(); fillInk(g, col, 0.006);
+    } else if (L.hat === 'bowler') {
+      // RAIL kit: round bowler dome, narrow up-turned brim, ribbon band, soft highlight
+      lens(sd * 0.02, rx * 1.3, 0.03, 0.026, false);
+      const C = () => { g.moveTo(-rx * 0.74, by); g.bezierCurveTo(-rx * 0.8, by - 0.27, rx * 0.8, by - 0.27, rx * 0.74, by); g.closePath(); };
+      inkUnder(g, C, 0.6);
+      g.beginPath(); C(); g.fillStyle = col; g.fill(); celBand(g, C, 0.04, 0.0, '#c8bccf');
+      g.save(); g.beginPath(); C(); g.clip(); g.fillStyle = band; g.fillRect(-rx, by - 0.05, rx * 2, 0.045); g.restore();
+      g.beginPath(); C(); inkS(g);
+      g.beginPath(); g.moveTo(-rx * 0.32, by - 0.19); g.quadraticCurveTo(-rx * 0.1, by - 0.225, rx * 0.12, by - 0.215); g.lineWidth = 0.008; g.strokeStyle = 'rgba(255,255,255,.32)'; g.stroke();
+      lens(sd * 0.02, rx * 1.3, 0.03, 0.026, true);
+    } else if (L.hat === 'tophat') {
+      // RAIL kit: tall top hat (crown 0.29 m), gold-ish band, flat oval top
+      lens(sd * 0.02, rx * 1.28, 0.03, 0.03, false);
+      const C = () => { g.moveTo(-rx * 0.6, by); g.lineTo(-rx * 0.56, by - 0.29); g.lineTo(rx * 0.56, by - 0.29); g.lineTo(rx * 0.6, by); g.closePath(); };
+      inkUnder(g, C, 0.6);
+      g.beginPath(); C(); g.fillStyle = col; g.fill(); celBand(g, C, 0.04, 0.0, '#c8bccf');
+      g.save(); g.beginPath(); C(); g.clip(); g.fillStyle = band; g.fillRect(-rx, by - 0.075, rx * 2, 0.05); g.restore();
+      g.beginPath(); C(); inkS(g);
+      g.beginPath(); ell(g, 0, by - 0.29, rx * 0.56, 0.028); fillInk(g, col);
+      lens(sd * 0.02, rx * 1.28, 0.03, 0.03, true);
     } else if (L.hat === 'cap') {
       // crown puffs forward over a pointed peak (side) / a shield-shaped peak (front)
       const C = sd ? () => { g.moveTo(-rx * 1.06, by + 0.02); g.bezierCurveTo(-rx * 1.2, by - 0.2, rx * 1.0, by - 0.23, rx * 1.22, by - 0.01); g.quadraticCurveTo(0, by + 0.05, -rx * 1.06, by + 0.02); g.closePath(); }
         : () => { g.moveTo(-rx * 1.08, by + 0.02); g.bezierCurveTo(-rx * 1.24, by - 0.17, rx * 1.1, by - 0.21, rx * 1.14, by - 0.0); g.quadraticCurveTo(0, by + 0.05, -rx * 1.08, by + 0.02); g.closePath(); };
       inkUnder(g, C, 0.6);
       g.beginPath(); C(); g.fillStyle = col; g.fill(); celBand(g, C, 0.04, 0.02, '#c8bccf');
+      if (L.hatStripe) { g.save(); g.beginPath(); C(); g.clip(); g.fillStyle = L.hatStripe; for (let x = -rx * 1.3; x < rx * 1.3; x += rx * 0.2) g.fillRect(x, by - 0.3, rx * 0.1, 0.4); g.restore(); }
       g.save(); g.beginPath(); C(); g.clip(); g.lineWidth = 0.004; g.strokeStyle = 'rgba(36,23,38,.35)';
       for (const a of [-0.6, -0.2, 0.2, 0.6]) { g.beginPath(); g.moveTo(sd * rx * 0.1, by - 0.13); g.lineTo(a * rx * 1.4, by + 0.03); g.stroke(); } g.restore();
       g.beginPath(); C(); inkS(g);
       g.beginPath(); g.arc(sd * rx * 0.1, by - 0.13, 0.016, 0, 7); fillInk(g, col, 0.006);
+      if (L.hatBadge) { g.beginPath(); g.arc(sd * rx * 0.2, by - 0.045, 0.024, 0, 7); fillInk(g, L.hatBadge, 0.006); }
       g.beginPath();
       if (sd) { g.moveTo(rx * 0.2, by + 0.015); g.lineTo(rx * 1.5, by + 0.07); g.quadraticCurveTo(rx * 1.0, by + 0.075, rx * 0.25, by + 0.05); g.closePath(); }
       else { g.moveTo(-rx * 0.8, by + 0.02); g.quadraticCurveTo(0, by - 0.005, rx * 0.8, by + 0.02); g.lineTo(rx * 0.66, by + 0.06); g.quadraticCurveTo(0, by + 0.09, -rx * 0.66, by + 0.06); g.closePath(); }
@@ -786,14 +796,14 @@ export function mouthTex(m: MouthK, v: Vis): PartTex {
 /** per-character face accessories that move with the face: glasses, mustache, blush (anchor = head centre) */
 export function accTex(who: Who): PartTex {
   const L = LOOKS[who];
-  return mk(`acc2:${who}`, 0.44, 0.32, 0.22, 0.16, 1200, (g) => {
+  return mk(`acc2:${who}`, 0.44, L.beard ? 0.52 : 0.32, 0.22, 0.16, 1200, (g) => {
     g.fillStyle = 'rgba(232,110,100,.14)'; for (const s of [-1, 1]) { g.beginPath(); ell(g, s * 0.128, 0.058, 0.03, 0.018); g.fill(); }
+    if (L.beard) { const B = () => { g.moveTo(-0.185, 0.0); g.bezierCurveTo(-0.22, 0.17, -0.1, 0.335, 0, 0.34); g.bezierCurveTo(0.1, 0.335, 0.22, 0.17, 0.185, 0.0); g.quadraticCurveTo(0.1, 0.07, 0, 0.07); g.quadraticCurveTo(-0.1, 0.07, -0.185, 0.0); g.closePath(); };
+      g.beginPath(); B(); fillInk(g, L.beard, 0.008);
+      g.save(); g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.ellipse(0, 0.105, 0.075, 0.048, 0, 0, 7); g.fill(); g.restore();
+      g.beginPath(); g.ellipse(0, 0.105, 0.075, 0.048, 0, 0, 7); g.lineWidth = 0.007; g.strokeStyle = INK; g.stroke(); }
     if (L.mustache) { const P = () => { g.moveTo(0, 0.045); g.bezierCurveTo(-0.02, 0.03, -0.065, 0.03, -0.07, 0.065); g.quadraticCurveTo(-0.035, 0.062, 0, 0.07); g.quadraticCurveTo(0.035, 0.062, 0.07, 0.065); g.bezierCurveTo(0.065, 0.03, 0.02, 0.03, 0, 0.045); g.closePath(); };
       g.beginPath(); P(); fillInk(g, L.hair === '#dedbe4' ? '#bfbac6' : L.hair, 0.007); }
-    if (L.mask) { g.beginPath(); g.moveTo(-0.19, -0.028); g.quadraticCurveTo(0, -0.062, 0.19, -0.028); g.lineTo(0.185, 0.038); g.quadraticCurveTo(0, 0.062, -0.185, 0.038); g.closePath();
-      for (const s of [-1, 1]) { g.moveTo(s * EX + 0.047, 0.002); g.ellipse(s * EX, 0.002, 0.047, 0.04, 0, 0, 7); }
-      g.fillStyle = '#16141a'; g.fill('evenodd'); g.lineWidth = 0.006; g.strokeStyle = INK; g.stroke();
-      g.beginPath(); g.moveTo(-0.185, 0.01); g.lineTo(-0.22, 0.05); g.moveTo(0.185, 0.01); g.lineTo(0.22, 0.05); g.lineWidth = 0.014; g.strokeStyle = '#16141a'; g.stroke(); }
     if (L.glasses) { for (const s of [-1, 1]) { g.beginPath(); g.arc(s * EX, 0.006, 0.043, 0, 7); g.lineWidth = 0.0075; g.strokeStyle = INK; g.stroke(); g.fillStyle = 'rgba(255,255,255,.12)'; g.fill(); }
       g.beginPath(); g.moveTo(-EX + 0.043, 0.001); g.quadraticCurveTo(0, -0.011, EX - 0.043, 0.001); g.lineWidth = 0.0065; g.stroke(); }
   });
@@ -819,5 +829,19 @@ export function sweatTex(): PartTex {
   return mk('sweat', 0.07, 0.1, 0.035, 0.02, 900, (g) => {
     g.beginPath(); g.moveTo(0, -0.008); g.quadraticCurveTo(0.03, 0.035, 0.018, 0.055); g.quadraticCurveTo(0, 0.07, -0.018, 0.055); g.quadraticCurveTo(-0.03, 0.035, 0, -0.008); g.closePath(); fillInk(g, '#9fd8f0', 0.007);
     g.beginPath(); ell(g, -0.007, 0.042, 0.005, 0.009); g.fillStyle = '#fff'; g.fill();
+  });
+}
+
+/** RAIL kit: anger-flush overlay - the head fills with purple from the chin up (q 0..1, 10 steps). Mounted over the head, under the face. */
+export function flushTex(who: Who, view: View, q: number): PartTex {
+  const L = LOOKS[who], k = L.headK ?? 1, rx = SK.RX * k, ry = SK.RY * k, qq = Math.round(Math.max(0, Math.min(1, q)) * 10);
+  return mk(`flush:${who}:${view}:${qq}`, rx * 2.8, ry * 3.0, rx * 1.4, ry * 1.6, 1150, (g) => {
+    const hp = headPts(who, view, rx, ry);
+    g.save(); g.beginPath(); poly(g, hp); g.clip();
+    const y1 = ry * 1.04 - (qq / 10) * ry * 2.08;
+    g.fillStyle = '#7f3fc2'; g.fillRect(-rx * 1.4, y1, rx * 2.8, ry * 2.4);
+    g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(-rx * 1.4, y1, rx * 2.8, 0.006);
+    g.restore();
+    g.beginPath(); poly(g, hp); inkS(g);
   });
 }

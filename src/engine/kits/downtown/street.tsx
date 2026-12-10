@@ -5,18 +5,16 @@ import * as THREE from 'three';
 import {LOOK_RAMP as ramp, lookToon} from '../../look/look';   // LOOK
 
 export type V3 = [number, number, number];
-/** hl/hw = half length / half width of the footprint for the logic checker (default: 1930s sedan 2.12 x 0.88; a scooter is 0.55 x 0.2) */
-export type CarP = {p: V3; ry?: number; col?: string; spin?: number; door?: number; driver?: string; hl?: number; hw?: number;
-  /** SPBU kit: what to draw for this entry of st.cars ('scooter' = ojol motor, 'police' = patrol car with light bar), delivery-box colour, fuel gauge 0..1, light-bar flash 0..1 */
-  kind?: 'scooter' | 'police'; box?: string; fuel?: number; lights?: number};
+export type CarP = {p: V3; ry?: number; col?: string; spin?: number; door?: number; driver?: string};
 export type MeterP = {p: V3; flag?: number; coin?: number; rise?: number};
 export type Things = {table?: {p: V3; k?: number; chairs?: number[]; lift?: number}; bulb?: {p: V3; k: number}; rope?: [V3, V3]; horse?: {p: V3; dir?: 1 | -1; bob?: number; rope?: V3}; paper?: {p: V3; t: number; ry?: number};
   ticket?: {p: V3; ry?: number; s?: number; hand?: string}; placards?: {p: V3; text: string; tilt?: number}[]; coins?: {p: V3; n: number; t: number; hand?: string}[]};
 
 const toon = lookToon;   // LOOK
 const INK = '#241726';
-const cv = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-const tex = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+import {cvQ, ANISO} from '../../look/quality';
+const cv = cvQ;
+const tex = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = ANISO; return t; };
 const FONT = '"Archivo Black", Impact, sans-serif';
 
 // ---------- painted textures ----------

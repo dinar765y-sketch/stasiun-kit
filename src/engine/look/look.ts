@@ -10,6 +10,8 @@ import {TOD} from '@story/look';
 /** A/B switch for look experiments: render with --props='{"exp":"noink+nobloom"}'. X('noink') is true for that render only. */
 const _exp = (() => { try { return String((getInputProps() as any)?.exp ?? ''); } catch { return ''; } })().split('+');
 export const X = (k: string) => _exp.includes(k);
+/** SHARP (default, kit v3): HD without any lens blur - no depth-of-field, whip blur capped at 2 px. Render with --props='{"exp":"soft"}' to get the old soft-focus look back. */
+export const SHARP = !_exp.includes('soft');
 export const XV = (k: string, def: number) => { const e = _exp.find((s) => s.startsWith(k + '=')); return e ? +e.slice(k.length + 1) : def; };
 
 /** X('v4') renders the previous (v4) look for A/B comparisons; everything below falls back to the archived v4 values. */
@@ -19,7 +21,7 @@ export const V5 = V4 || X('v5');
 
 /** time of day / light setup per story beat (todAt): day street, golden-hour street (later beats), practical-lit workshop interior */
 /** indoor (ENGINE v1.1): daylight interior (the grocery) - day rig, calmer colour so teal/blue tiles and shelves do not clip */
-export type Tod = 'day' | 'golden' | 'workshop' | 'indoor';
+export type Tod = 'day' | 'golden' | 'workshop' | 'indoor' | 'canyon' | 'dusk' | 'flat' | 'amber';
 
 /** soft 5-step toon ramp (linear filtered): deep, slightly cool core shadow -> clean white. Replaces v3 `ramp` (0.47/0.75/1.0 nearest). */
 export const LOOK_RAMP = (() => {
@@ -84,6 +86,12 @@ export const LOOK_LIGHT = {
   day: V4 ? DAY_V4 : V5 ? DAY_PREM : DAY_C2,
   golden: V5 ? GOLDEN_V4 : GOLDEN_C2,
   indoor: V4 ? DAY_V4 : V5 ? DAY_PREM : DAY_C2,
+  // RAIL kit (desert canyon): hard warm sun, deep saturated BLUE fill so every shadow lands blue-violet (reference: 26 % of the frame is dark, mean brightness 44/100)
+  canyon: {sun: '#fff1d6', sunI: 8.0, sunOff: [-5, 11, 5] as [number, number, number], skyFill: '#6a82ea', groundFill: '#f0904e', hemiI: 1.15, amb: '#6a78e0', ambI: 0.2, rim: '#a8c0ff', rimI: 1.0, bounce: '#ff9a5a', bounceI: 0.42, shadowRadius: XV('shr', 6)},
+  dusk: {sun: '#ff9a4a', sunI: 6.2, sunOff: [10, 3.6, 5] as [number, number, number], skyFill: '#7a5cc8', groundFill: '#e0704a', hemiI: 1.2, amb: '#8a64c0', ambI: 0.2, rim: '#ffc890', rimI: 1.2, bounce: '#ff7a4a', bounceI: 0.4, shadowRadius: XV('shr', 8)},
+  // STATION story (video 03): pale open desert, turquoise sky, violet shade / amber late afternoon
+  flat: {sun: '#fff6e0', sunI: 7.4, sunOff: [-6, 10.5, 6] as [number, number, number], skyFill: '#8aa8f0', groundFill: '#f2c890', hemiI: 1.2, amb: '#8f9cf0', ambI: 0.22, rim: '#bfe0ff', rimI: 0.9, bounce: '#ffd8a0', bounceI: 0.45, shadowRadius: XV('shr', 6)},
+  amber: {sun: '#ffb868', sunI: 6.6, sunOff: [11, 3.2, 4] as [number, number, number], skyFill: '#8a74d0', groundFill: '#f0985a', hemiI: 1.1, amb: '#a076c8', ambI: 0.2, rim: '#ffd0a0', rimI: 1.2, bounce: '#ff9a5a', bounceI: 0.42, shadowRadius: XV('shr', 8)},
   workshop: V4 ? DAY_V4 : V5 ? DAY_PREM : DAY_C2,   // interior scaling + practical lamp: LOOK_PREM.interior (Cart.tsx Lights)
 };
 
@@ -191,7 +199,7 @@ export const LOOK_BLACK: [number, number, number] = [10 / 255, 9 / 255, 20 / 255
 export const LOOK_BLOOM = V4 ? {intensity: 0.55, threshold: 0.82, smoothing: 0.25, radius: 0.75} : {intensity: 0.33, threshold: 0.92, smoothing: 0.25, radius: 0.75};
 export const LOOK_NOISE = 0.035;            // overlay grain opacity
 /** background blur relative to the camera solver's cInf. Colour v2: 0.6 -> 0.47 (the judge measured the background blur ~22 % above RC) */
-export const LOOK_DOF = {cInfScale: V5 ? 0.6 : XV('dof', 0.47)};
+export const LOOK_DOF = {cInfScale: SHARP ? 0 : (V5 ? 0.6 : XV('dof', 0.47))};
 export const LOOK_BG: Record<Tod, string> = <any>{day: '#c3d6ec', golden: '#f2c6a8', workshop: '#c3d6ec'};
 
 
@@ -240,3 +248,27 @@ export const todAt = (f: number): Tod => {
   if (r === 'workshop') return r;
   return X('allgold') ? 'golden' : r;
 };
+
+// ---- RAIL kit: 'canyon' (midday desert, deep blue shadows) and 'dusk' (orange / violet sunset) ----
+(LOOK_FOG as any).canyon = {color: '#8ea8f2', near: 45, far: 320};
+(LOOK_FOG as any).dusk = {color: '#f0a080', near: 40, far: 260};
+LOOK_SKY.canyon = {stops: [[0, '#1f5fd8'], [0.45, '#4f8cf0'], [0.75, '#9dc0f6'], [0.9, '#dfe8fa'], [1, '#f3eadc']], cap: '#1f5fd8', skyline: ['rgba(150,170,230,.55)', 'rgba(130,150,215,.62)'], cloud: 'rgba(255,255,255,.95)', cloudShade: 'rgba(150,170,230,.5)'};
+LOOK_SKY.dusk = {stops: [[0, '#2f3aa8'], [0.38, '#6a5cc0'], [0.62, '#c8709c'], [0.8, '#f6944c'], [0.9, '#ffc070'], [1, '#f0a070']], cap: '#2f3aa8', skyline: ['rgba(170,110,150,.55)', 'rgba(140,96,140,.62)'], cloud: 'rgba(255,200,160,.95)', cloudShade: 'rgba(190,110,150,.5)', glow: [0.86, 'rgba(255,220,150,.85)']};
+LOOK_CHAR_TINT.canyon = '#fffdfa'; LOOK_CHAR_TINT.dusk = '#fff0e0';
+LOOK_HALO.canyon = {color: '#cfe0ff', opacity: 0.14}; LOOK_HALO.dusk = {color: '#ffc890', opacity: 0.2};
+LOOK_BG.canyon = '#8ea8f2'; LOOK_BG.dusk = '#f0a080';
+LOOK_GRADE.canyon = {ky: [0.0, 0.07, 0.2, 0.46, 0.74, 0.9, 0.98], sat: [1.1, 1.35, 1.2], tintS: [0.03, 0.02], tintM: [0.0, 0.0], tintH: [-0.004, 0.004], vig: [0.38, 0.46]};
+LOOK_GRADE.dusk = {ky: [0.0, 0.09, 0.24, 0.5, 0.78, 0.92, 0.99], sat: [1.1, 1.3, 1.2], tintS: [0.04, 0.03], tintM: [0.0, 0.012], tintH: [-0.02, 0.02], vig: [0.4, 0.46]};
+if (LOOK_COLOUR) { LOOK_COLOUR.canyon = {vib: [0.3, 0.08, 0.3, 0.5], hue: [0.4, 0.0, 0.0, -0.2], hue2: [0.0, 0.9]}; LOOK_COLOUR.dusk = {vib: [0.2, 0.08, 0.3, 0.5], hue: [0.3, -0.1, 0.0, -0.1], hue2: [0.0, 0.86]}; }
+
+// ---- STATION story looks: 'flat' + 'amber' ----
+(LOOK_FOG as any).flat = {color: '#bcd4f4', near: 60, far: 420};
+(LOOK_FOG as any).amber = {color: '#f2b494', near: 50, far: 340};
+LOOK_SKY.flat = {stops: [[0, '#2a8fe0'], [0.4, '#55b4f0'], [0.72, '#a8dcf4'], [0.9, '#e8f4f4'], [1, '#f6efdc']], cap: '#2a8fe0', skyline: ['rgba(170,190,235,.5)', 'rgba(150,172,225,.58)'], cloud: 'rgba(255,255,255,.95)', cloudShade: 'rgba(175,190,215,.28)'};
+LOOK_SKY.amber = {stops: [[0, '#3a4aa8'], [0.35, '#7a62c0'], [0.58, '#d878a0'], [0.78, '#ffa458'], [0.9, '#ffd080'], [1, '#f6b88a']], cap: '#3a4aa8', skyline: ['rgba(190,120,150,.5)', 'rgba(160,100,140,.58)'], cloud: 'rgba(255,205,170,.95)', cloudShade: 'rgba(200,120,150,.5)', glow: [0.84, 'rgba(255,225,160,.85)']};
+LOOK_CHAR_TINT.flat = '#fffdf8'; LOOK_CHAR_TINT.amber = '#fff0e0';
+LOOK_HALO.flat = {color: '#d8ecff', opacity: 0.12}; LOOK_HALO.amber = {color: '#ffc890', opacity: 0.2};
+LOOK_BG.flat = '#bcd4f4'; LOOK_BG.amber = '#f2b494';
+LOOK_GRADE.flat = {ky: [0.0, 0.08, 0.22, 0.48, 0.76, 0.91, 0.985], sat: [1.08, 1.3, 1.18], tintS: [0.025, 0.02], tintM: [0.0, 0.0], tintH: [-0.004, 0.004], vig: [0.34, 0.44]};
+LOOK_GRADE.amber = {ky: [0.0, 0.09, 0.24, 0.5, 0.78, 0.92, 0.99], sat: [1.1, 1.3, 1.2], tintS: [0.04, 0.025], tintM: [0.0, 0.01], tintH: [-0.02, 0.02], vig: [0.38, 0.45]};
+if (LOOK_COLOUR) { LOOK_COLOUR.flat = {vib: [0.3, 0.08, 0.3, 0.5], hue: [0.4, 0.0, 0.0, -0.2], hue2: [0.0, 0.9]}; LOOK_COLOUR.amber = {vib: [0.2, 0.08, 0.3, 0.5], hue: [0.3, -0.1, 0.0, -0.1], hue2: [0.0, 0.86]}; }

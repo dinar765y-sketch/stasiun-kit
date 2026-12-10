@@ -4,20 +4,21 @@
 // Limbs use an ink layer + fill layer per segment (all inks below all fills) so joints read as one continuous stroke.
 import React from 'react';
 import * as THREE from 'three';
-import {CART_K, SK, LOOKS, FACE, Who, View, Expr, Vis, HandK, EXPR, PartTex, InkFill, limbTex, handTex, footTex, bodyTex, headTex, hatTex, eyesTex, browsTex, mouthTex, accTex, basketTex, sweatTex} from './charparts';
+import {CART_K, SK, LOOKS, FACE, Who, View, Expr, Vis, HandK, EXPR, PartTex, InkFill, limbTex, handTex, footTex, bodyTex, headTex, hatTex, eyesTex, browsTex, mouthTex, accTex, basketTex, sweatTex, flushTex} from './charparts';
 
 type V3 = [number, number, number];
 export type ActName = 'idle' | 'walk' | 'talk' | 'push' | 'point' | 'cross' | 'flex' | 'shrug' | 'slump' | 'bounce' | 'cheer' | 'tired' | 'tiredWalk'
-  | 'wink' | 'lookSide' | 'think' | 'present' | 'proud' | 'eureka' | 'pull' | 'wave'
-  | 'dig' | 'crouch' | 'crawl'
-  | 'panjat'   // 10_pencuri_pengembali: ladder climb (arms reach up alternately, knees drive)
-  | 'putar_jam';   // 09_pembuat_jam: winding a giant gear crank (both arms circle forward)
+  | 'wink' | 'lookSide' | 'think' | 'present' | 'proud' | 'eureka' | 'pull' | 'wave' | 'rage' | 'inspect' | 'hammer' | 'sip' | 'hold';
 export type PersonP = {
   who: Who; p: V3; act?: ActName; expr?: Expr;
   from?: {act: ActName; expr?: Expr}; k?: number;     // cross-fade from a previous action (k: 0 = from, 1 = act)
   lf?: number;                                         // frames since `act` started (pop-in gestures)
   talk?: boolean; view?: View | 'auto'; dir?: 1 | -1; look?: number; turn?: number; pace?: number; seed?: number;
   basket?: boolean; sweat?: boolean; pointUp?: boolean;
+  /** RAIL kit: anger flush 0..1 - the head fills with purple from the chin up (pair with act 'rage') */
+  flush?: number;
+  /** hide the hat (it is held in the hand as a prop) */
+  noHat?: boolean;
   /** seated on a chair (front: thighs foreshortened; side: thighs forward), hip at ~0.5 m */
   sit?: boolean;
   /** background extra (culled far from camera) / sitting inside a car (checker: exempt from person-car overlap) */
@@ -237,72 +238,22 @@ const ACTS: Record<ActName, (c: Ctx) => Pose> = {
     p.lookY = 0.015; p.look = 0.4; p.brow = 0.015; p.hat = 0.03 * Math.sin(Math.PI * cl((c.lf - 4) / 8));
     return p;
   },
+  // ---- RAIL kit acts ----
+  rage: (c) => { const p = idle(c), sh = Math.sin(c.f * 1.9 + c.s), e = backOut(c.lf / 6), st = Math.sin(c.f * 0.9);
+    p.aL = blendArm(p.aL, [0.55, 0.15, 0], e); p.aR = blendArm(p.aR, [0.55, 0.15, 0], e); p.hL = p.hR = 'fist';
+    p.x = 0.012 * sh * e; p.y = 0.02 * pos(st) * e; p.sq = 1 + 0.03 * Math.abs(sh) * e; p.tilt = 0.03 * sh * e; p.hd = 0.05 * sh; p.brow = -0.01; p.hat = 0.02 * pos(sh) * e;
+    p.lL = [0.1, 0, 0, 0.12 * pos(st)]; p.lR = [0.1, 0, 0, 0.12 * pos(-st)]; return p; },
+  inspect: (c) => { const p = idle(c), e = sm(c.lf / 10);
+    if (c.view === 'side') { p.lean = 0.2 * e; p.hd = 0.14 * e; p.aR = blendArm(p.aR, [0.7, 0.4, 0], e); p.hR = 'point'; p.aL = blendArm(p.aL, [0.35, 0.5, 0], e); }
+    else { p.tilt = 0.1 * e; p.hd = 0.12 * e; p.lookY = -0.02 * e; p.aR = blendArm(p.aR, armIK(0.2, 0.04, 1), e); p.aL = blendArm(p.aL, [0.45, 0.35, 0], e); p.hL = 'point'; }
+    p.tsy = 1 - 0.05 * e; return p; },
+  hammer: (c) => { const p = idle(c), u = ((c.f + c.s * 3) % 14) / 14, sw = u < 0.5 ? sm(u * 2) : 1 - sm((u - 0.5) * 2);
+    p.aR = [0.5 + 1.9 * sw, 0.5 - 0.3 * sw, 0]; p.hR = 'fist'; p.aL = HIP_HAND; p.lean = 0.05 + 0.05 * sw; p.hd = 0.05 + 0.04 * sw; p.y = -0.0 + 0.012 * pos(1 - u * 2) * (u < 0.5 ? 0 : 1); return p; },
+  sip: (c) => { const p = idle(c), e = sm(c.lf / 10), b = Math.sin(c.t * 1.6 + c.s);
+    p.aR = blendArm(p.aR, armIK(0.03, SK.NECK + SK.HC - SK.RY * 1.1, 1), e); p.hR = 'fist'; p.aL = blendArm(p.aL, armIK(-0.05, 0.12, 1), e); p.hd = 0.04 + 0.015 * b; p.lookY = 0.01; return p; },
+  hold: (c) => { const p = idle(c), e = backOut(c.lf / 8);
+    p.aL = blendArm(p.aL, [1.25, 0.55, 0], e); p.aR = blendArm(p.aR, [1.25, 0.55, 0], e); p.hL = p.hR = 'fist'; p.tsy = 1.0; return p; },
   wave: (c) => { const p = idle(c), e = backOut(c.lf / 8); p.aR = blendArm(p.aR, [2.3, 0.35 + 0.4 * Math.sin(c.f * 0.55), 0], e); p.hR = 'open'; p.hd = 0.05; return p; },
-  // ---------- 04_tahanan_bank actions (kit rig primitives only: pose fields + armIK, same as the stock actions) ----------
-  dig: (c) => {
-    // Ported from the Bertani tree (v3.4): the stroke has a real LIFT — hands rise to waist height, then strike down
-    // to the ground while the torso dips deeper (v3 hands only rippled 12 cm and read as "leaning", not digging).
-    const p = idle(c), ph = (c.lf % 24) / 24, up = 0.5 + 0.5 * Math.sin(ph * Math.PI * 2 - 1.0), down = 1 - up;
-    p.lean = 0.24 + 0.2 * down; p.hd = 0.14 + 0.1 * down; p.lookY = -0.02; p.y = -0.04 - 0.03 * down;
-    p.lL = [0.85, -1.35, 0.3, 0.7]; p.lR = [0.65, -1.1, 0.2, 0.6];
-    if (c.view === 'side') { p.aR = armIK(0.3 + 0.04 * up, -0.3 + 0.32 * up, -1, 'side'); p.aL = armIK(0.26 + 0.04 * up, -0.27 + 0.3 * up, -1, 'side'); }
-    else { p.aR = armIK(0.28, -0.3 + 0.32 * up, 1); p.aL = armIK(-0.28, -0.3 + 0.32 * up, 1); }
-    p.hR = p.hL = 'fist';
-    return p;
-  },
-  crouch: (c) => {
-    // Ported from the Bertani tree, both hands re-aimed down-forward and nearly extended (the original had one
-    // hand at the hip, which read as "arm akimbo" in the tahanan stills; the v2 both-hands-down version still
-    // bent the left elbow out because the target was too close to the body).
-    const p = idle(c);
-    p.lean = 0.32; p.hd = 0.2; p.lookY = -0.02; p.y = -0.04;
-    p.lL = [0.85, -1.35, 0.3, 0.7]; p.lR = [0.65, -1.1, 0.2, 0.6];
-    p.aR = armIK(0.3, -0.25, 1); p.hR = 'open';
-    p.aL = armIK(0.24, -0.25, 1); p.hL = 'open';
-    return p;
-  },
-  crawl: (c) => {
-    // Tunnel crawl (new): deep crouch, torso forward, arms reach forward alternately, knees drive in a 20f cycle.
-    // Side view is the read: the body stays low. The tunnel set hides the lower legs; the crawl reads from the
-    // forward lean + alternating arm reach + the character advancing along the trench.
-    const p = idle(c), ph = (c.lf % 20) / 20, sw = Math.sin(ph * Math.PI * 2), sw2 = Math.sin(ph * Math.PI * 2 + Math.PI);
-    p.lean = 0.42; p.hd = 0.22; p.lookY = -0.02; p.y = -0.06;
-    p.lL = [0.9 - 0.25 * Math.max(0, sw), -1.3, 0.3, 0.7]; p.lR = [0.9 - 0.25 * Math.max(0, sw2), -1.3, 0.3, 0.7];
-    if (c.view === 'side') {
-      p.aR = armIK(0.34 + 0.1 * Math.max(0, sw), -0.28 + 0.1 * Math.max(0, sw), -1, 'side');
-      p.aL = armIK(0.34 + 0.1 * Math.max(0, sw2), -0.28 + 0.1 * Math.max(0, sw2), -1, 'side');
-    } else {
-      p.aR = armIK(0.3, -0.25, 1); p.aL = armIK(-0.3, -0.25, 1);
-    }
-    p.hR = p.hL = 'open';
-    return p;
-  },
-  panjat: (c) => {
-    // Ladder climb (10_pencuri_pengembali): torso leaning in, arms reach UP alternately to rungs,
-    // knees drive in a 22f cycle, body bobs with each step. Front view reads against the ladder.
-    const p = idle(c), ph = (c.lf % 22) / 22, sw = Math.sin(ph * Math.PI * 2), sw2 = Math.sin(ph * Math.PI * 2 + Math.PI);
-    p.lean = 0.16; p.hd = -0.08; p.lookY = 0.015; p.y = 0.02 * Math.abs(sw);
-    p.aR = [2.55 + 0.35 * Math.max(0, sw), 0.35 + 0.3 * Math.max(0, -sw), 0];
-    p.aL = [2.55 + 0.35 * Math.max(0, sw2), 0.35 + 0.3 * Math.max(0, -sw2), 0];
-    p.hR = p.hL = 'fist';
-    p.lR = [0.55 + 0.4 * Math.max(0, sw2), -0.9 - 0.4 * Math.max(0, sw2), 0.15, 0.55];
-    p.lL = [0.55 + 0.4 * Math.max(0, sw), -0.9 - 0.4 * Math.max(0, sw), 0.15, 0.55];
-    p.tilt = 0.05 * sw;
-    return p;
-  },
-  putar_jam: (c) => {
-    // Winding a giant clock gear (09_pembuat_jam): both hands grip an invisible crank in front and
-    // circle it in a 36f cycle; torso leans into the push, knees brace. Side view reads best.
-    const p = idle(c), ph = (c.lf % 36) / 36 * Math.PI * 2;
-    const cx = 0.34, cy = 0.02, rad = 0.17;
-    const hx = cx + rad * Math.cos(ph), hy = cy + rad * Math.sin(ph);
-    p.lean = 0.18 + 0.07 * Math.sin(ph); p.hd = 0.1; p.lookY = -0.01; p.y = -0.02 + 0.015 * Math.sin(ph * 2);
-    p.lL = [0.35, -0.5, 0.15, 0.4]; p.lR = [-0.15, -0.25, 0.05, 0.2];
-    if (c.view === 'side') { p.aR = armIK(hx, hy, -1, 'side'); p.aL = armIK(hx - 0.03, hy - 0.04, -1, 'side'); }
-    else { p.aR = armIK(0.3, hy, 1); p.aL = armIK(-0.3, -hy, 1); }
-    p.hR = p.hL = 'fist';
-    return p;
-  },
 };
 function blendArm(a: Arm, b: Arm, k: number): Arm { return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)]; }
 
@@ -468,7 +419,7 @@ export const Character: React.FC<{c: PersonP; f: number; cam: THREE.Vector3; vel
   };
   const shx = side ? [-0.025, 0.02] : [-SK.SX, SK.SX], hipx = side ? [-0.012, 0.012] : [-SK.HX, SK.HX];
   const turn = side ? 1.15 : p.turn, rx = SK.RX * hk, ry = SK.RY * hk;
-  const hat = hatTex(c.who, view);
+  const hat = c.noHat ? null : hatTex(c.who, view);
   const drip = (f * 0.004) % 0.09;
   return (
     <group position={c.p} rotation={[0, yaw, 0]}>
@@ -484,6 +435,7 @@ export const Character: React.FC<{c: PersonP; f: number; cam: THREE.Vector3; vel
             <group position={[0, SK.NECK * p.tsy + p.sh * 0.6 + p.hy, Z.head]} rotation={[0, 0, p.hd]}>
               <group position={[0, SK.HC * hk, 0]}>
                 <Part p={headTex(c.who, view)} />
+                {(c.flush ?? 0) > 0.02 && view !== 'back' && <Part p={flushTex(c.who, view, c.flush!)} z={0.0012} />}
                 {/* FACES: 3/4 turn - features slide up to ~0.16 m*turn toward the look side and compress; eyes sit low and close under the brows */}
                 {!back && <group position={[(side ? 0.12 : 0.16) * turn * hk, p.lookY * hk, 0.002]} scale={[hk * (1 - 0.22 * Math.min(1, Math.abs(turn))), hk, 1]}>
                   <Part p={eyesTex(eyeK, p.look * 2.2)} x={p.look * 0.024} y={-0.004} z={0.001} />

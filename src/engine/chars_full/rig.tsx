@@ -5,17 +5,21 @@
 import React from 'react';
 import * as THREE from 'three';
 import {faceMaterial, type FaceDims} from './faceLight';   // FACE-AGENT
-import {CART_K, SHAPES, SK, LOOKS, FACE, Who, View, Expr, Vis, HandK, EXPR, PartTex, InkFill, limbTex, handTex, footTex, bodyTex, headTex, hatTex, eyesTex, browsTex, mouthTex, accTex, basketTex, sweatTex, setInkFlip} from './charparts';   // LINE-AGENT: setInkFlip
+import {CART_K, SHAPES, SK, LOOKS, FACE, Who, View, Expr, Vis, HandK, EXPR, PartTex, InkFill, limbTex, handTex, footTex, bodyTex, headTex, hatTex, eyesTex, browsTex, mouthTex, accTex, basketTex, sweatTex, flushTex, setInkFlip} from './charparts';   // LINE-AGENT: setInkFlip
 
 type V3 = [number, number, number];
 export type ActName = 'idle' | 'walk' | 'talk' | 'push' | 'point' | 'cross' | 'flex' | 'shrug' | 'slump' | 'bounce' | 'cheer' | 'tired' | 'tiredWalk'
-  | 'wink' | 'lookSide' | 'think' | 'present' | 'proud' | 'eureka' | 'pull' | 'wave';
+  | 'wink' | 'lookSide' | 'think' | 'present' | 'proud' | 'eureka' | 'pull' | 'wave' | 'rage' | 'inspect' | 'hammer' | 'sip' | 'hold';
 export type PersonP = {
   who: Who; p: V3; act?: ActName; expr?: Expr;
   from?: {act: ActName; expr?: Expr}; k?: number;     // cross-fade from a previous action (k: 0 = from, 1 = act)
   lf?: number;                                         // frames since `act` started (pop-in gestures)
   talk?: boolean; view?: View | 'auto'; dir?: 1 | -1; look?: number; turn?: number; pace?: number; seed?: number;
   basket?: boolean; sweat?: boolean; pointUp?: boolean;
+  /** RAIL kit: anger flush 0..1 - the head fills with purple from the chin up (pair with act 'rage') */
+  flush?: number;
+  /** hide the hat (it is held in the hand as a prop) */
+  noHat?: boolean;
   /** seated on a chair (front: thighs foreshortened; side: thighs forward), hip at ~0.5 m */
   sit?: boolean;
   /** background extra (culled far from camera) / sitting inside a car (checker: exempt from person-car overlap) */
@@ -235,6 +239,21 @@ const ACTS: Record<ActName, (c: Ctx) => Pose> = {
     p.lookY = 0.015; p.look = 0.4; p.brow = 0.015; p.hat = 0.03 * Math.sin(Math.PI * cl((c.lf - 4) / 8));
     return p;
   },
+  // ---- RAIL kit acts ----
+  rage: (c) => { const p = idle(c), sh = Math.sin(c.f * 1.9 + c.s), e = backOut(c.lf / 6), st = Math.sin(c.f * 0.9);
+    p.aL = blendArm(p.aL, [0.55, 0.15, 0], e); p.aR = blendArm(p.aR, [0.55, 0.15, 0], e); p.hL = p.hR = 'fist';
+    p.x = 0.012 * sh * e; p.y = 0.02 * pos(st) * e; p.sq = 1 + 0.03 * Math.abs(sh) * e; p.tilt = 0.03 * sh * e; p.hd = 0.05 * sh; p.brow = -0.01; p.hat = 0.02 * pos(sh) * e;
+    p.lL = [0.1, 0, 0, 0.12 * pos(st)]; p.lR = [0.1, 0, 0, 0.12 * pos(-st)]; return p; },
+  inspect: (c) => { const p = idle(c), e = sm(c.lf / 10);
+    if (c.view === 'side') { p.lean = 0.2 * e; p.hd = 0.14 * e; p.aR = blendArm(p.aR, [0.7, 0.4, 0], e); p.hR = 'point'; p.aL = blendArm(p.aL, [0.35, 0.5, 0], e); }
+    else { p.tilt = 0.1 * e; p.hd = 0.12 * e; p.lookY = -0.02 * e; p.aR = blendArm(p.aR, armIK(0.2, 0.04, 1), e); p.aL = blendArm(p.aL, [0.45, 0.35, 0], e); p.hL = 'point'; }
+    p.tsy = 1 - 0.05 * e; return p; },
+  hammer: (c) => { const p = idle(c), u = ((c.f + c.s * 3) % 14) / 14, sw = u < 0.5 ? sm(u * 2) : 1 - sm((u - 0.5) * 2);
+    p.aR = [0.5 + 1.9 * sw, 0.5 - 0.3 * sw, 0]; p.hR = 'fist'; p.aL = HIP_HAND; p.lean = 0.05 + 0.05 * sw; p.hd = 0.05 + 0.04 * sw; p.y = -0.0 + 0.012 * pos(1 - u * 2) * (u < 0.5 ? 0 : 1); return p; },
+  sip: (c) => { const p = idle(c), e = sm(c.lf / 10), b = Math.sin(c.t * 1.6 + c.s);
+    p.aR = blendArm(p.aR, armIK(0.03, SK.NECK + SK.HC - SK.RY * 1.1, 1), e); p.hR = 'fist'; p.aL = blendArm(p.aL, armIK(-0.05, 0.12, 1), e); p.hd = 0.04 + 0.015 * b; p.lookY = 0.01; return p; },
+  hold: (c) => { const p = idle(c), e = backOut(c.lf / 8);
+    p.aL = blendArm(p.aL, [1.25, 0.55, 0], e); p.aR = blendArm(p.aR, [1.25, 0.55, 0], e); p.hL = p.hR = 'fist'; p.tsy = 1.0; return p; },
   wave: (c) => { const p = idle(c), e = backOut(c.lf / 8); p.aR = blendArm(p.aR, [2.3, 0.35 + 0.4 * Math.sin(c.f * 0.55), 0], e); p.hR = 'open'; p.hd = 0.05; return p; },
 };
 function blendArm(a: Arm, b: Arm, k: number): Arm { return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)]; }
@@ -415,7 +434,7 @@ export const Character: React.FC<{c: PersonP; f: number; cam: THREE.Vector3; vel
   };
   const shx = side ? [-0.025, 0.02] : [-SK.SX, SK.SX], hipx = side ? [-0.012, 0.012] : [-SK.HX, SK.HX];
   const turn = side ? 1.15 : p.turn, rx = SK.RX * hk, ry = SK.RY * hk;
-  const hat = hatTex(c.who, view);
+  const hat = c.noHat ? null : hatTex(c.who, view);
   const drip = (f * 0.004) % 0.09;
   const el = (   // LINE-AGENT: built while setInkFlip(dir) is active, then reset
     <group position={c.p} rotation={[0, yaw, 0]}>
@@ -431,6 +450,7 @@ export const Character: React.FC<{c: PersonP; f: number; cam: THREE.Vector3; vel
             <group position={[0, SK.NECK * p.tsy + p.sh * 0.6 + p.hy, Z.head]} rotation={[0, 0, p.hd]}>
               <group position={[0, SK.HC * hk, 0]}>
                 <Part p={headTex(c.who, view)} />
+                {(c.flush ?? 0) > 0.02 && view !== 'back' && <Part p={flushTex(c.who, view, c.flush!)} z={0.0012} />}
                 {/* FACES: 3/4 turn - features slide up to ~0.16 m*turn toward the look side and compress; eyes sit low and close under the brows */}
                 {!back && <group position={[(side ? 0.12 : 0.16) * turn * hk, p.lookY * hk, 0.002]} scale={[hk * (1 - 0.22 * Math.min(1, Math.abs(turn))), hk, 1]}>
                   <Part p={eyesTex(eyeK, p.look * 2.2)} x={p.look * 0.024} y={-0.004} z={0.001} />

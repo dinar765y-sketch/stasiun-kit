@@ -8,7 +8,7 @@ import type {CarP} from '../kits/downtown/street';
 import {LOGIC_SOLIDS} from '@story/solids';
 type OB = {x: number; z: number; ax: [number, number]; az: [number, number]; hl: number; hw: number};
 const cartB = (c: {p: [number, number, number]; ry?: number; sc?: number}): OB => { const r = c.ry ?? 0, k = (c.sc ?? 1) * CART_K; return {x: c.p[0], z: c.p[2], ax: [Math.cos(r), -Math.sin(r)], az: [Math.sin(r), Math.cos(r)], hl: 0.33 * k, hw: 0.24 * k}; };
-const carB = (c: CarP): OB => { const r = c.ry ?? 0; return {x: c.p[0], z: c.p[2], ax: [Math.cos(r), -Math.sin(r)], az: [Math.sin(r), Math.cos(r)], hl: c.hl ?? 2.12, hw: c.hw ?? 0.88}; };
+const carB = (c: CarP): OB => { const r = c.ry ?? 0; return {x: c.p[0], z: c.p[2], ax: [Math.cos(r), -Math.sin(r)], az: [Math.sin(r), Math.cos(r)], hl: 2.12, hw: 0.88}; };
 const circB = (x: number, z: number, r: number, b: OB) => { const dx = x - b.x, dz = z - b.z, u = dx * b.ax[0] + dz * b.ax[1], v = dx * b.az[0] + dz * b.az[1];
   return Math.hypot(u - Math.max(-b.hl, Math.min(b.hl, u)), v - Math.max(-b.hw, Math.min(b.hw, v))) < r; };
 const bb = (a: OB, b: OB) => { for (const d of [a.ax, a.az, b.ax, b.az]) { const pr = (o: OB) => Math.abs(d[0] * o.ax[0] + d[1] * o.ax[1]) * o.hl + Math.abs(d[0] * o.az[0] + d[1] * o.az[1]) * o.hw;
